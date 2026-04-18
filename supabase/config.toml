@@ -1,0 +1,22 @@
+project_id = "zgqspeankmlbywelemex"
+
+[functions.analyze-resume]
+verify_jwt = false
+
+[functions.interview-prep]
+verify_jwt = true
+
+[functions.optimize-resume]
+verify_jwt = false
+
+[functions.mock-interview]
+verify_jwt = false
+
+[functions.interview-feedback]
+verify_jwt = false
+
+[functions.test-gemini]
+verify_jwt = true
+
+[functions.debug-interview]
+verify_jwt = true

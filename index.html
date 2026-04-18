@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <!-- Basic Setup -->
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+  <!-- Title -->
+  <title>PlaceAI – Your AI Placement Copilot</title>
+
+  <!-- SEO -->
+  <meta name="description"
+    content="PlaceAI helps you optimize your resume, improve ATS scores, and prepare for interviews with AI-powered insights." />
+  <meta name="author" content="Susatwik Manuri" />
+
+  <!-- Favicon -->
+  <link rel="icon" type="image/png" href="/favicon.png" />
+
+  <!-- Open Graph (for sharing) -->
+  <meta property="og:title" content="PlaceAI – AI Placement Copilot" />
+  <meta property="og:description" content="Resume optimization, ATS scoring, and interview prep in one platform." />
+  <meta property="og:type" content="website" />
+  <meta property="og:image" content="/preview.png" />
+
+  <!-- Twitter -->
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="PlaceAI – AI Placement Copilot" />
+  <meta name="twitter:description" content="Crack placements with AI-powered resume and interview tools." />
+  <meta name="twitter:image" content="/preview.png" />
+
+  <!-- Fonts -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+  <!-- Theme Color -->
+  <meta name="theme-color" content="#6366F1" />
+
+  <!-- Preload for performance -->
+  <link rel="preload" href="/src/main.tsx" as="script" />
+
+  <!-- Global Styles (Light + Modern Background) -->
+  <style>
+    body {
+      margin: 0;
+      font-family: 'Inter', sans-serif;
+      background: linear-gradient(180deg, #F8FAFC, #EEF2FF);
+      color: #0F172A;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    #root {
+      min-height: 100vh;
+    }
+
+    /* Smooth fade-in */
+    body {
+      animation: fadeIn 0.6s ease-in-out;
+    }
+
+    @keyframes fadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(10px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <!-- Root App -->
+  <div id="root"></div>
+
+  <!-- React Entry -->
+  <script type="module" src="/src/main.tsx"></script>
+</body>
+
+</html>
