@@ -6,7 +6,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { uploadStore } from "@/lib/upload-store";
 import { toast } from "sonner";
 import { useNavigate, useLocation } from "react-router-dom";
-import { useAuth } from "@/contexts/AuthContext";
+import { useAuth } from "@/contexts";
 import { generateInterviewFeedback } from "@/lib/career-engine";
 import { isSupabaseConfigured } from "@/integrations/supabase/client";
 import { faangSimulatorStore } from "@/lib/faang-simulator-store";
@@ -33,21 +33,12 @@ const FeedbackPage = () => {
   const location = useLocation();
   const { user, session } = useAuth();
   const locationState = (location.state as { messages?: Array<{ role: string; content: string }>; sessionId?: string } | null) || {};
-  const messages = locationState.messages || [];
+  const messages = useMemo(() => locationState.messages || [], [locationState.messages]);
   const incomingSessionId = locationState.sessionId;
   const searchParams = new URLSearchParams(location.search);
   const historyId = searchParams.get("historyId");
 
-  useEffect(() => {
-    if (!messages.length && !historyId) {
-      toast.error("No interview data. Complete a mock interview first.");
-      navigate("/dashboard/mock-interview");
-      return;
-    }
-    void fetchFeedback();
-  }, []);
-
-  const fetchFeedback = async () => {
+  const fetchFeedback = useCallback(async () => {
     setLoading(true);
     try {
       if (historyId && user?.id) {
@@ -147,7 +138,16 @@ const FeedbackPage = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [historyId, incomingSessionId, messages, session?.access_token, user]);
+
+  useEffect(() => {
+    if (!messages.length && !historyId) {
+      toast.error("No interview data. Complete a mock interview first.");
+      navigate("/dashboard/mock-interview");
+      return;
+    }
+    void fetchFeedback();
+  }, [fetchFeedback, historyId, messages.length, navigate]);
 
   if (loading) {
     return (

@@ -71,8 +71,8 @@ async function parsePdf(file: File) {
   ensurePromiseWithResolvers();
   await ensureWebStreams();
 
-  const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
-  const pdfWorker = (await import("pdfjs-dist/legacy/build/pdf.worker.min.mjs?url")).default;
+  const pdfjs = await import("pdfjs-dist");
+  const pdfWorker = (await import("pdfjs-dist/build/pdf.worker.min.mjs?url")).default;
   pdfjs.GlobalWorkerOptions.workerSrc = pdfWorker;
   const data = new Uint8Array(await file.arrayBuffer());
   const document = await pdfjs.getDocument({

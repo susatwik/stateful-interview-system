@@ -291,17 +291,9 @@ const AnalysisPage = () => {
     console.log("JD length:", jobDescription?.length);
   }, [resumeText, jobDescription]);
 
-  if (!resumeText || resumeText.trim().length < 20) {
-    return <EmptyState message="Upload your resume before running analysis." />;
-  }
-
-  if (!jobDescription || jobDescription.trim().length < 20) {
-    return <EmptyState message="Add a job description to analyze against." />;
-  }
-
   const runAnalysis = useCallback(async () => {
-    const cleanResumeText = resumeText.trim();
-    const cleanJobDescription = jobDescription.trim();
+    const cleanResumeText = resumeText?.trim() || "";
+    const cleanJobDescription = jobDescription?.trim() || "";
 
     if (cleanResumeText.length < 20) {
       const message = "Upload your resume before running analysis.";
@@ -348,10 +340,18 @@ const AnalysisPage = () => {
   }, [jobDescription, resumeText]);
 
   useEffect(() => {
-    if (status === "idle") {
+    if (status === "idle" && resumeText?.trim().length >= 20 && jobDescription?.trim().length >= 20) {
       void runAnalysis();
     }
   }, [jobDescription, resumeText, runAnalysis, status]);
+
+  if (!resumeText || resumeText.trim().length < 20) {
+    return <EmptyState message="Upload your resume before running analysis." />;
+  }
+
+  if (!jobDescription || jobDescription.trim().length < 20) {
+    return <EmptyState message="Add a job description to analyze against." />;
+  }
 
   if (status === "loading") {
     return <AnalysisSkeleton />;

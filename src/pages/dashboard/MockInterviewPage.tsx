@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { uploadStore } from "@/lib/upload-store";
 import { faangSimulatorStore, type RoleTrack } from "@/lib/faang-simulator-store";
-import { useAuth } from "@/contexts/AuthContext";
+import { useAuth } from "@/contexts";
 import { trackProductEvent } from "@/lib/product-analytics";
 import { API_BASE } from "@/lib/api-config";
 

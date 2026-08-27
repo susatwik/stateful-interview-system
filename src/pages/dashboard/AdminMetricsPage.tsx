@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import { AlertCircle, BarChart3, Bug, Coins, Radar, Users } from "lucide-react";
-import { useAuth } from "@/contexts/AuthContext";
+import { useAuth } from "@/contexts";
 import { API_BASE } from "@/lib/api-config";
 
 type AdminMetrics = {

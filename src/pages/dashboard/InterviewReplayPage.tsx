@@ -3,7 +3,7 @@ import { motion } from "framer-motion";
 import { AlertCircle, Copy, Loader2, Share2, ShieldAlert, TimerReset, TrendingUp } from "lucide-react";
 import { useParams, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
-import { useAuth } from "@/contexts/AuthContext";
+import { useAuth } from "@/contexts";
 import { Button } from "@/components/ui/button";
 import { submitHelpfulFeedback } from "@/lib/product-analytics";
 import { API_BASE } from "@/lib/api-config";
@@ -77,7 +77,7 @@ const InterviewReplayPage = () => {
 
   const shareToken = searchParams.get("share") || "";
 
-  const loadReplay = async () => {
+  const loadReplay = useCallback(async () => {
     setLoading(true);
     setError("");
     try {
@@ -97,11 +97,11 @@ const InterviewReplayPage = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [id, session?.access_token, shareToken]);
 
   useEffect(() => {
     void loadReplay();
-  }, [id, shareToken, session?.access_token]);
+  }, [loadReplay]);
 
   const interruptionCount = useMemo(() => {
     return (record?.signals?.history || []).filter((step) => Boolean(step.followUpQuestion && step.feedback)).length;

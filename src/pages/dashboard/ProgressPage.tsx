@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import { TrendingUp, FileText, Mic, Target, Loader2, Flame, Crown, Brain } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
-import { useAuth } from "@/contexts/AuthContext";
+import { useAuth } from "@/contexts";
 import { faangSimulatorStore } from "@/lib/faang-simulator-store";
 import { useNavigate } from "react-router-dom";
 import { API_BASE } from "@/lib/api-config";

@@ -1,7 +1,7 @@
 import { LayoutDashboard, Upload, BarChart3, FileEdit, MessageSquare, Mic, TrendingUp, ClipboardCheck, LogOut, User, Sparkles, History, Activity, FileText } from "lucide-react";
 import { NavLink } from "@/components/NavLink";
 import { useLocation, useNavigate } from "react-router-dom";
-import { useAuth } from "@/contexts/AuthContext";
+import { useAuth } from "@/contexts";
 import {
   Sidebar,
   SidebarContent,

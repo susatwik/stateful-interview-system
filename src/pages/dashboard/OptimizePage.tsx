@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { supabase } from "@/integrations/supabase/client";
 import { uploadStore } from "@/lib/upload-store";
-import { useAuth } from "@/contexts/AuthContext";
+import { useAuth } from "@/contexts";
 import { toast } from "sonner";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { optimizeResume } from "@/lib/career-engine";
@@ -183,14 +183,47 @@ const OptimizePage = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
 
+  const runOptimization = useCallback(async () => {
+    setLoading(true);
+    try {
+      const resumeText = uploadStore.getResumeText();
+      const jobDescription = uploadStore.getJobDescription();
+
+      let result: OptimizationData;
+      if (isSupabaseConfigured) {
+        try {
+          const response = await supabase.functions.invoke("optimize-resume", {
+            body: { resumeText, jobDescription },
+          });
+          if (response.error) throw response.error;
+          if (response.data?.error) throw new Error(response.data.error);
+          result = response.data as OptimizationData;
+        } catch (error) {
+          console.warn("Falling back to local resume optimization:", error);
+          result = optimizeResume(resumeText, jobDescription) as OptimizationData;
+          toast.info("Using local optimization engine with signal-based ATS scoring.");
+        }
+      } else {
+        result = optimizeResume(resumeText, jobDescription) as OptimizationData;
+      }
+
+      setData(result);
+    } catch (e: any) {
+      console.error(e);
+      toast.error(e.message || "Optimization failed.");
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
   useEffect(() => {
     if (!uploadStore.hasData()) {
       toast.error("Please upload a resume and job description first.");
       navigate("/dashboard/upload");
       return;
     }
-    runOptimization();
-  }, []);
+    void runOptimization();
+  }, [navigate, runOptimization]);
 
   const bulletReviews = useMemo(() => (data ? buildBulletReviews(data) : {}), [data]);
   const weakBulletIds = useMemo(
@@ -231,40 +264,7 @@ const OptimizePage = () => {
     }
   }, [searchParams, weakBulletIds, data, bulletReviews]);
 
-  const runOptimization = async () => {
-    setLoading(true);
-    try {
-      const resumeText = uploadStore.getResumeText();
-      const jobDescription = uploadStore.getJobDescription();
-
-      let result: OptimizationData;
-      if (isSupabaseConfigured) {
-        try {
-          const response = await supabase.functions.invoke("optimize-resume", {
-            body: { resumeText, jobDescription },
-          });
-          if (response.error) throw response.error;
-          if (response.data?.error) throw new Error(response.data.error);
-          result = response.data as OptimizationData;
-        } catch (error) {
-          console.warn("Falling back to local resume optimization:", error);
-          result = optimizeResume(resumeText, jobDescription) as OptimizationData;
-          toast.info("Using local optimization engine with signal-based ATS scoring.");
-        }
-      } else {
-        result = optimizeResume(resumeText, jobDescription) as OptimizationData;
-      }
-
-      setData(result);
-    } catch (e: any) {
-      console.error(e);
-      toast.error(e.message || "Optimization failed.");
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const getSectionOutput = (section: Section) => {
+  const getSectionOutput = useCallback((section: Section) => {
     const reviews = bulletReviews[section.name];
     if (!reviews || reviews.length === 0) {
       return section.optimized;
@@ -280,18 +280,18 @@ const OptimizePage = () => {
       })
       .filter(Boolean)
       .join("\n");
-  };
+  }, [bulletReviews, bulletState]);
 
-  const buildFinalResumeText = () => {
+  const buildFinalResumeText = useCallback(() => {
     if (!data) return "";
     return data.sections
       .map((section) => `${section.name}\n${getSectionOutput(section)}`)
       .join("\n\n");
-  };
+  }, [data, getSectionOutput]);
 
   const acceptedCount = Object.values(bulletState).filter((item) => item.decision === "accepted").length;
   const reviewedCount = Object.values(bulletState).filter((item) => item.decision !== "pending").length;
-  const finalResumeText = useMemo(() => buildFinalResumeText(), [data, bulletReviews, bulletState]);
+  const finalResumeText = useMemo(() => buildFinalResumeText(), [buildFinalResumeText]);
   const liveAnalysis = useMemo(() => {
     if (!data) return null;
     return analyzeResumeText(finalResumeText, uploadStore.getJobDescription());

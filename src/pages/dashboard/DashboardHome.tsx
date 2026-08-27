@@ -4,7 +4,7 @@ import { FileText, BarChart3, Mic, TrendingUp, Plus, Flame, Crown, Target, Check
 import { Button } from "@/components/ui/button";
 import { Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
-import { useAuth } from "@/contexts/AuthContext";
+import { useAuth } from "@/contexts";
 import { faangSimulatorStore, type BillingPlan, type RoleTrack } from "@/lib/faang-simulator-store";
 
 const DashboardHome = () => {

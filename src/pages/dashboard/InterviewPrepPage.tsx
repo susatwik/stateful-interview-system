@@ -147,65 +147,7 @@ const InterviewPrepPage = () => {
 
   const hasData = uploadStore.hasData();
 
-  useEffect(() => {
-    if (!hasData) return;
-    if (questionsMap.technical.length === 0) {
-      void fetchQuestions("technical");
-    }
-  }, [hasData, questionsMap.technical.length]);
-
-  useEffect(() => {
-    if (!hasData) return;
-    if (questionsMap[activeTab].length === 0 && loadingTab !== activeTab) {
-      void fetchQuestions(activeTab);
-    }
-  }, [activeTab, hasData, loadingTab, questionsMap]);
-
-  useEffect(() => {
-    const selectedQuestion = activeIndex !== null ? questionsMap[activeTab][activeIndex] ?? null : null;
-    console.log("Selected question:", selectedQuestion);
-  }, [activeIndex, activeTab, questionsMap]);
-
-  useEffect(() => {
-    void checkAiHealth();
-  }, []);
-
-  const preloadNextCategory = (category: Category) => {
-    const order: Category[] = ["technical", "behavioral", "hr"];
-    const nextCategory = order[(order.indexOf(category) + 1) % order.length];
-    if (questionsMap[nextCategory].length === 0 && loadingTab !== nextCategory) {
-      void fetchQuestions(nextCategory, variantMap[nextCategory]);
-    }
-  };
-
-  const checkAiHealth = async () => {
-    setHealthState("loading");
-    setHealthError(null);
-
-    try {
-      const res = await fetch(`${API_BASE}/health/interview`);
-      if (!res.ok) {
-        throw new Error("Network error");
-      }
-
-      const data = await res.json() as InterviewHealthResponse;
-      console.log("AI health response:", data);
-
-      if (!data.success) {
-        throw new Error(data.error || "AI health check failed.");
-      }
-
-      setHealthData(data);
-      setHealthState("success");
-    } catch (error) {
-      console.error("Frontend error:", error);
-      setHealthData(null);
-      setHealthError(error instanceof Error ? error.message : "AI health check failed.");
-      setHealthState("error");
-    }
-  };
-
-  const requestInterviewQuestions = async (category: Category, variant: number) => {
+  const requestInterviewQuestions = useCallback(async (category: Category, variant: number) => {
     const resumeText = uploadStore.getResumeText();
     const jobDescription = uploadStore.getJobDescription();
 
@@ -248,9 +190,9 @@ const InterviewPrepPage = () => {
       source: data.source,
       fallbackReason: data.fallbackReason,
     } satisfies RemoteInterviewResponse;
-  };
+  }, []);
 
-  const fetchQuestions = async (category: Category, variant = variantMap[category]) => {
+  const fetchQuestions = useCallback(async (category: Category, variant = variantMap[category]) => {
     setLoadingTab(category);
     setStatusBanner(null);
 
@@ -263,7 +205,15 @@ const InterviewPrepPage = () => {
           ? "Interview questions loaded from cache."
           : "Interview questions generated successfully.",
       });
-      preloadNextCategory(category);
+      const order: Category[] = ["technical", "behavioral", "hr"];
+      const nextCategory = order[(order.indexOf(category) + 1) % order.length];
+      if (questionsMap[nextCategory].length === 0 && loadingTab !== nextCategory) {
+        void requestInterviewQuestions(nextCategory, variantMap[nextCategory])
+          .then((nextResult) => {
+            setQuestionsMap((prev) => ({ ...prev, [nextCategory]: nextResult.questions }));
+          })
+          .catch(() => null);
+      }
     } catch (error) {
       console.error("Frontend error:", error);
       const message = error instanceof Error ? error.message : "Failed to generate questions.";
@@ -272,7 +222,57 @@ const InterviewPrepPage = () => {
     } finally {
       setLoadingTab(null);
     }
-  };
+  }, [loadingTab, questionsMap, requestInterviewQuestions, variantMap]);
+
+  useEffect(() => {
+    if (!hasData) return;
+    if (questionsMap.technical.length === 0) {
+      void fetchQuestions("technical");
+    }
+  }, [fetchQuestions, hasData, questionsMap.technical.length]);
+
+  useEffect(() => {
+    if (!hasData) return;
+    if (questionsMap[activeTab].length === 0 && loadingTab !== activeTab) {
+      void fetchQuestions(activeTab);
+    }
+  }, [activeTab, fetchQuestions, hasData, loadingTab, questionsMap]);
+
+  useEffect(() => {
+    const selectedQuestion = activeIndex !== null ? questionsMap[activeTab][activeIndex] ?? null : null;
+    console.log("Selected question:", selectedQuestion);
+  }, [activeIndex, activeTab, questionsMap]);
+
+  const checkAiHealth = useCallback(async () => {
+    setHealthState("loading");
+    setHealthError(null);
+
+    try {
+      const res = await fetch(`${API_BASE}/health/interview`);
+      if (!res.ok) {
+        throw new Error("Network error");
+      }
+
+      const data = await res.json() as InterviewHealthResponse;
+      console.log("AI health response:", data);
+
+      if (!data.success) {
+        throw new Error(data.error || "AI health check failed.");
+      }
+
+      setHealthData(data);
+      setHealthState("success");
+    } catch (error) {
+      console.error("Frontend error:", error);
+      setHealthData(null);
+      setHealthError(error instanceof Error ? error.message : "AI health check failed.");
+      setHealthState("error");
+    }
+  }, []);
+
+  useEffect(() => {
+    void checkAiHealth();
+  }, [checkAiHealth]);
 
   const refreshQuestions = () => {
     setActiveIndex(null);

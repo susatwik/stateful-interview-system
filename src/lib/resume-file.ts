@@ -133,7 +133,7 @@ export function validateResumeFile(file: File) {
 async function parsePdf(file: File) {
   ensurePromiseWithResolvers();
   await ensureWebStreams();
-  const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
+  const pdfjs = await import("pdfjs-dist");
   const pdfWorker = (await import("pdfjs-dist/build/pdf.worker.min.mjs?url")).default;
   pdfjs.GlobalWorkerOptions.workerSrc = pdfWorker;
 

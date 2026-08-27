@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { motion } from "framer-motion";
 import { AlertCircle, Filter, History, RefreshCcw, ShieldAlert, TrendingUp, Wallet } from "lucide-react";
 import { useNavigate } from "react-router-dom";
-import { useAuth } from "@/contexts/AuthContext";
+import { useAuth } from "@/contexts";
 import { Button } from "@/components/ui/button";
 import { API_BASE } from "@/lib/api-config";
 
@@ -74,7 +74,7 @@ const InterviewHistoryPage = () => {
     return { min: "", max: "" };
   }, [scoreFilter]);
 
-  const loadHistory = async (page = pagination.page) => {
+  const loadHistory = useCallback(async (page = pagination.page) => {
     if (!session?.access_token) {
       setError("Please log in to access interview history.");
       setLoading(false);
@@ -121,11 +121,11 @@ const InterviewHistoryPage = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [dateFrom, pagination.limit, pagination.page, roleFilter, scoreRange.max, scoreRange.min, session?.access_token]);
 
   useEffect(() => {
     void loadHistory(1);
-  }, [session?.access_token, roleFilter, scoreFilter, dateFilter]);
+  }, [loadHistory]);
 
   const roleOptions = useMemo(() => {
     return Array.from(new Set(items.map((item) => item.interview_role).filter((value): value is string => Boolean(value))));
