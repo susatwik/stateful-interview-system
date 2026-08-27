@@ -30,9 +30,8 @@ const interviewItems = [
   { title: "Progress", url: "/dashboard/progress", icon: TrendingUp },
 ];
 
-const accountItems = [
+const baseAccountItems = [
   { title: "Profile", url: "/dashboard/profile", icon: User },
-  { title: "Admin Metrics", url: "/dashboard/admin", icon: Activity },
 ];
 
 export function AppSidebar() {
@@ -40,8 +39,19 @@ export function AppSidebar() {
   const collapsed = state === "collapsed";
   const location = useLocation();
   const navigate = useNavigate();
-  const { signOut } = useAuth();
+  const { user, signOut } = useAuth();
   const isActive = (path: string) => location.pathname === path;
+
+  const isAdmin = Boolean(
+    user?.app_metadata?.is_admin === true ||
+    user?.app_metadata?.role === "admin" ||
+    user?.user_metadata?.role === "admin" ||
+    user?.user_metadata?.is_admin === true
+  );
+
+  const accountItems = isAdmin
+    ? [...baseAccountItems, { title: "Admin Metrics", url: "/dashboard/admin", icon: Activity }]
+    : baseAccountItems;
 
   const handleSignOut = async () => {
     await signOut();

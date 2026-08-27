@@ -1,6 +1,6 @@
-# Career Compass
+# PlaceAI – Placement Co-pilot & Interview System
 
-Career Compass is a resume analysis and interview preparation app built with React, Vite, Tailwind, and Supabase.
+PlaceAI (formerly Career Compass) is a resume optimization and stateful technical interview preparation platform built with React, TypeScript, Tailwind, Node.js Express, Redis, and Supabase.
 
 ## Architecture
 

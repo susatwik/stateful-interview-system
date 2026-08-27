@@ -32,7 +32,9 @@ const FeedbackPage = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const { user, session } = useAuth();
-  const messages = (location.state as any)?.messages || [];
+  const locationState = (location.state as { messages?: Array<{ role: string; content: string }>; sessionId?: string } | null) || {};
+  const messages = locationState.messages || [];
+  const incomingSessionId = locationState.sessionId;
   const searchParams = new URLSearchParams(location.search);
   const historyId = searchParams.get("historyId");
 
@@ -42,7 +44,7 @@ const FeedbackPage = () => {
       navigate("/dashboard/mock-interview");
       return;
     }
-    fetchFeedback();
+    void fetchFeedback();
   }, []);
 
   const fetchFeedback = async () => {
@@ -63,7 +65,7 @@ const FeedbackPage = () => {
         const communication = interview.communication_score || 0;
         const technical = interview.technical_score || 0;
         const confidence = interview.confidence_score || 0;
-        const overallScore = Math.round((communication + technical + confidence) / 3);
+        const overallScore = interview.overall_score || Math.round((communication + technical + confidence) / 3);
 
         setData({
           communicationScore: communication,
@@ -105,8 +107,9 @@ const FeedbackPage = () => {
 
       setData(feedback);
 
+      const activeProfile = faangSimulatorStore.getProfile();
       faangSimulatorStore.recordInterview({
-        roleTrack: faangSimulatorStore.getProfile().activeTrack,
+        roleTrack: activeProfile.activeTrack,
         overallScore: feedback.overallScore,
         communicationScore: feedback.communicationScore,
         technicalScore: feedback.technicalScore,
@@ -115,14 +118,19 @@ const FeedbackPage = () => {
         strengths: feedback.strengths,
       });
 
-      if (user) {
+      // If the session originated from the stateful mock interview engine (incomingSessionId is present),
+      // it was already persisted by Express persistInterviewSnapshot. Do not create a duplicate row.
+      if (user && !incomingSessionId && !historyId) {
         const { error: saveError } = await supabase.from("interview_history").insert({
           user_id: user.id,
-          job_description: uploadStore.getJobDescription(),
+          job_description: jobDescription || null,
           messages,
           communication_score: feedback.communicationScore,
           technical_score: feedback.technicalScore,
           confidence_score: feedback.confidenceScore,
+          overall_score: feedback.overallScore,
+          interview_role: activeProfile.activeTrack || null,
+          is_public: false,
           feedback: feedback.feedback,
           strengths: feedback.strengths,
           improvements: feedback.improvements,
@@ -132,9 +140,10 @@ const FeedbackPage = () => {
           console.error("Failed to save interview feedback:", saveError);
         }
       }
-    } catch (e: any) {
+    } catch (e: unknown) {
       console.error(e);
-      toast.error(e.message || "Failed to generate feedback.");
+      const errorMessage = e instanceof Error ? e.message : "Failed to generate feedback.";
+      toast.error(errorMessage);
     } finally {
       setLoading(false);
     }

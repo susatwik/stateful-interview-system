@@ -597,14 +597,35 @@ app.get("/admin/metrics", async (req, res) => {
   try {
     const { user, error: authError } = await getAuthenticatedUser(req);
     if (authError || !user?.id) {
-      return res.json({ success: false, error: authError || "Please log in to view admin metrics.", stage: "auth" });
+      return res.status(401).json({ success: false, error: authError || "Please log in to view admin metrics.", stage: "auth" });
+    }
+
+    const adminEmails = (process.env.ADMIN_EMAILS || "")
+      .split(",")
+      .map((email) => email.trim().toLowerCase())
+      .filter(Boolean);
+
+    const isAdmin = Boolean(
+      user.app_metadata?.is_admin === true ||
+      user.app_metadata?.role === "admin" ||
+      user.user_metadata?.role === "admin" ||
+      user.user_metadata?.is_admin === true ||
+      (user.email && adminEmails.includes(user.email.toLowerCase()))
+    );
+
+    if (!isAdmin) {
+      return res.status(403).json({
+        success: false,
+        error: "Access denied. Administrator privileges required.",
+        stage: "auth",
+      });
     }
 
     const fromIso = typeof req.query.from === "string" ? req.query.from : undefined;
     const metrics = await getAdminMetrics({ fromIso });
     return res.json({ success: true, metrics });
   } catch (error) {
-    return res.json({
+    return res.status(500).json({
       success: false,
       error: error instanceof Error ? error.message : "Failed to load admin metrics",
       stage: "server",

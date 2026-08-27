@@ -143,7 +143,7 @@ const ResumePreviewPage = () => {
       )}
 
       <div className="grid gap-6 xl:grid-cols-[1.1fr_0.9fr] items-start">
-        <div className="panel-surface premium-card overflow-visible border-2 border-red-500">
+        <div className="panel-surface premium-card overflow-visible">
           <div className="border-b border-border/70 px-5 py-4">
             <p className="text-sm font-medium text-foreground">{showBefore ? "Original Resume" : "Optimized Resume"}</p>
           </div>

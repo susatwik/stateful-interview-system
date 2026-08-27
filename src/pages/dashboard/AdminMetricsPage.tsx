@@ -53,17 +53,37 @@ type AdminMetrics = {
 };
 
 const AdminMetricsPage = () => {
-  const { session } = useAuth();
+  const { user, session } = useAuth();
   const [metrics, setMetrics] = useState<AdminMetrics | null>(null);
   const [error, setError] = useState("");
+  const [isUnauthorized, setIsUnauthorized] = useState(false);
+
+  const isAdmin = Boolean(
+    user?.app_metadata?.is_admin === true ||
+    user?.app_metadata?.role === "admin" ||
+    user?.user_metadata?.role === "admin" ||
+    user?.user_metadata?.is_admin === true
+  );
 
   useEffect(() => {
     const load = async () => {
       if (!session?.access_token) return;
+
+      if (!isAdmin) {
+        setIsUnauthorized(true);
+        return;
+      }
+
       try {
         const response = await fetch(`${API_BASE}/admin/metrics`, {
           headers: { Authorization: `Bearer ${session.access_token}` },
         });
+
+        if (response.status === 403 || response.status === 401) {
+          setIsUnauthorized(true);
+          return;
+        }
+
         const data = await response.json().catch(() => ({ success: false }));
         if (!data.success) {
           throw new Error(data.error || "Failed to load admin metrics.");
@@ -75,7 +95,21 @@ const AdminMetricsPage = () => {
     };
 
     void load();
-  }, [session?.access_token]);
+  }, [session?.access_token, isAdmin]);
+
+  if (isUnauthorized) {
+    return (
+      <div className="mx-auto max-w-2xl space-y-6 py-20 text-center">
+        <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-warning/10 text-warning">
+          <AlertCircle className="h-8 w-8" />
+        </div>
+        <h1 className="font-display text-2xl font-bold text-foreground">Access Restricted</h1>
+        <p className="text-muted-foreground">
+          You do not have administrator permissions to view system analytics and metrics.
+        </p>
+      </div>
+    );
+  }
 
   return (
     <div className="mx-auto max-w-6xl space-y-8">

@@ -68,9 +68,13 @@ type TurnResponse = {
   tone?: InterviewTone;
   verdict?: {
     verdict: string;
-    strongSignals: string[];
-    majorConcerns: string[];
-    reasoning: string;
+    confidence?: number;
+    recruiterSummary?: {
+      executiveSummary?: string;
+      buySignals?: string[];
+      sellSignals?: string[];
+      recommendation?: string;
+    };
   };
   currentTopic?: string;
   liveSignals?: { strengths: string[]; risks: string[]; confidence: number; status?: string };
@@ -395,6 +399,7 @@ const MockInterviewPage = () => {
   const endInterview = () => {
     navigate("/dashboard/feedback", {
       state: {
+        sessionId: sessionId || session.id || undefined,
         messages: messages.map((message) => ({ role: message.role, content: message.content })),
       },
     });

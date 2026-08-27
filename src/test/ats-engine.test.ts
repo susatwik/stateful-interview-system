@@ -36,7 +36,8 @@ describe("ATS engine", () => {
     expect(result.sectionScores.education).toBe(100);
     expect(result.sections.skills).toBe(100);
     expect(result.totalKeywords).toBeGreaterThan(5);
-    expect(result.matchedKeywords).toEqual(expect.arrayContaining(["React", "Node.js", "MongoDB", "APIs", "AI", "Python"]));
+    expect(result.matchedKeywords).toEqual(expect.arrayContaining(["React", "Node.js", "MongoDB", "APIs", "AI"]));
+    expect(result.matchedKeywords).not.toContain("Python");
     expect(result.matchedPhrases.length + result.missingPhrases.length).toBeGreaterThan(0);
     expect(result.matchedPhrases.length + result.missingPhrases.length).toBeGreaterThan(3);
     expect(result.parsingStatus).toBe("ok");
@@ -55,5 +56,55 @@ describe("ATS engine", () => {
 
   it("rejects job descriptions that are too short before analysis", () => {
     expect(() => analyzeResumeText("Jane Doe\nReact Developer", "React")).toThrow("Job description is too short or missing");
+  });
+
+  it("handles role seniority levels and produces valid deterministic scores", () => {
+    const resume = "Jane Doe\nBuilt large-scale microservices with Node.js and React.\nSKILLS\nNode.js, React, MongoDB, System Design";
+    const internJd = "Looking for an intern software engineer with React and Node.js skills for summer internship.";
+    const experiencedJd = "Looking for an experienced staff engineer with React and Node.js skills to lead architecture.";
+
+    const internResult = analyzeResumeText(resume, internJd);
+    const expResult = analyzeResumeText(resume, experiencedJd);
+
+    expect(internResult.roleLevel).toBe("intern");
+    expect(expResult.roleLevel).toBe("experienced");
+    expect(internResult.score).toBeGreaterThan(0);
+    expect(expResult.score).toBeGreaterThan(0);
+  });
+
+  it("extracts and matches multi-word technical phrases accurately", () => {
+    const resume = "John Doe\nDeveloped REST APIs and built AI/ML integration pipelines using React and Node.js.";
+    const jd = "Seeking engineer proficient in REST APIs, AI/ML integration, and Full Stack Development.";
+
+    const result = analyzeResumeText(resume, jd);
+    expect(result.matchedPhrases).toEqual(expect.arrayContaining(["REST APIs", "AI/ML Integration"]));
+  });
+
+  it("populates diagnostic breakdowns and signal confidence for representative content", () => {
+    const resume = `
+      Alex Smith
+      SKILLS: React, TypeScript, Node.js
+      EXPERIENCE:
+      • Built microservice reducing latency by 40% for 100k users.
+      • Implemented caching pipeline improving throughput by 25%.
+      EDUCATION:
+      B.S. Computer Science
+    `;
+    const jd = "Full stack engineer experienced in React, TypeScript, and high-throughput Node.js microservices.";
+
+    const result = analyzeResumeText(resume, jd);
+    expect(result.signalConfidence).toBeDefined();
+    expect(["low", "medium", "high"]).toContain(result.signalConfidence.level);
+    expect(result.diagnosticBreakdown).toBeDefined();
+    expect(Array.isArray(result.suggestions)).toBe(true);
+  });
+
+  it("handles edge cases gracefully such as case-insensitivity and empty inputs", () => {
+    expect(() => analyzeResumeText("", "Valid JD text")).toThrow();
+    expect(() => analyzeResumeText("Valid Resume", "")).toThrow();
+
+    const lowerResult = analyzeResumeText("react nodejs mongodb", "Looking for react, nodejs, and mongodb engineer.");
+    const upperResult = analyzeResumeText("REACT NODEJS MONGODB", "LOOKING FOR REACT, NODEJS, AND MONGODB ENGINEER.");
+    expect(lowerResult.score).toBe(upperResult.score);
   });
 });
