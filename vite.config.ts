@@ -73,11 +73,17 @@ export default defineConfig(({ mode }) => ({
             if (id.includes("react-hook-form") || id.includes("zod")) {
               return "vendor-forms";
             }
-            if (id.includes("react-dom") || id.includes("react-router-dom")) {
+            if (
+              id.includes("react-dom") ||
+              id.includes("react-router") ||
+              id.includes("react-router-dom") ||
+              id.includes("scheduler") ||
+              id.includes("/react/") ||
+              id.includes("\\react\\") ||
+              id.endsWith("/react") ||
+              id.endsWith("\\react")
+            ) {
               return "vendor-react";
-            }
-            if (id.includes("react")) {
-              return "vendor-react-core";
             }
           }
         },
